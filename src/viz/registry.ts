@@ -5,6 +5,7 @@ const ALL = [
   { id: 'weather', label: 'Weather', keyboard: true, hidden: true },
   { id: 'cymatics', label: 'Cymatics', keyboard: false, hidden: false },
   { id: 'water', label: 'Water', keyboard: false, hidden: false },
+  { id: 'painting', label: 'Painting', keyboard: true, hidden: false },
 ] as const
 
 export type VizId = (typeof ALL)[number]['id']

@@ -9,6 +9,8 @@
   --surface: #15171b;
   --surface-2: #1c1f24;
   --line: #262a31;
+  /* The gallery wall behind the Painting visualization, in either theme. */
+  --wall: #e9e6df;
   --stage: #08090b;
   --text: #f3efe7;
   --muted: #8b909a;
@@ -545,6 +547,34 @@ button, select, input { font: inherit; color: inherit; }
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.3), 0 2px 3px rgb(0 0 0 / 0.5);
 }
 
+/* Slim: a short, quiet keyboard with no labels, under the Painting visualization. Held keys take
+   their colour from the painting (set inline). */
+/* The keyboard lies on the gallery floor, its far edge against the wall: tipped back in perspective,
+   so the keys widen towards you. Its far edge stays put, so blocks still leave from the right key. */
+.instrument:has(.keyboard--slim) { background: #17140f; padding: 0; overflow: hidden; perspective: 900px; perspective-origin: 50% 40%; }
+.keyboard--slim, .app--live .keyboard.keyboard--slim {
+  height: clamp(72px, 13vh, 130px); border-top: 0;
+  transform: rotateX(70deg) scaleY(1.5); transform-origin: 50% 0;
+  /* A dim floor, lit a little where the lamp's light spills off the wall. */
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 16%),
+    radial-gradient(ellipse 45% 90% at 50% 0, #8f877a, #4b463f 70%, #2b2824);
+}
+.keyboard--slim .key__label, .keyboard--slim .key__root, .keyboard--slim .key__dot { display: none; }
+.keyboard--slim .key { padding-bottom: 0; transition: background-color 180ms, box-shadow 180ms; }
+/* Unpressed keys are barely there: hairlines on the wall. */
+.keyboard--slim .key--white {
+  background: transparent;
+  border-radius: 0 0 3px 3px;
+  box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.1);
+}
+.keyboard--slim .key--black {
+  background: rgb(0 0 0 / 0.1);
+  border-radius: 0 0 2px 2px;
+  box-shadow: none;
+}
+.keyboard--slim .key.is-held { box-shadow: 0 0 14px -2px currentColor, inset 0 0 0 1px rgb(255 255 255 / 0.25); }
+
 /* Suggested next chord: just a ring and a small name, since this stays up while you play. */
 .key--white.is-suggested { box-shadow: inset 0 0 0 2px var(--preview); }
 .key--black.is-suggested { box-shadow: inset 0 0 0 2px var(--preview); }
@@ -926,6 +956,20 @@ button, select, input { font: inherit; color: inherit; }
 .viz { position: relative; min-height: 0; overflow: hidden; }
 .viz__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .viz__overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+/* The painting's name and links, shown once the last piece has landed. */
+.painting__caption {
+  /* A museum label: a small white card on the wall under the frame, and a link to the work on Google
+     Arts & Culture. Its top is set from the canvas. */
+  position: absolute; left: 50%; top: 88%; transform: translateX(-50%); margin: 0; padding: 9px 16px 10px;
+  display: flex; flex-direction: column; gap: 2px; max-width: calc(100% - 36px); min-width: 180px;
+  font-size: 12px; line-height: 1.35; color: #3b3832; background: #e6e2d8;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 12px -4px rgb(0 0 0 / 0.55);
+  border-radius: 1px; opacity: 0; transition: opacity 2.5s ease, background-color 200ms; pointer-events: none;
+  text-decoration: none; cursor: pointer;
+}
+.painting__caption.is-on { opacity: 1; pointer-events: auto; }
+.painting__caption strong { font-size: 13px; font-weight: 650; color: #1d1b18; }
+.painting__caption:hover, .painting__caption:focus-visible { background: #f4f1ea; }
 /* Full-bleed visualizations: no keyboard, no inner padding. */
 .instrument--bare { grid-template-rows: minmax(0, 1fr) !important; padding: 0; }
 .app.is-idle .live-controls.is-pinned { opacity: 1; pointer-events: auto; }

@@ -25,6 +25,10 @@ export interface KeyboardProps {
    * Takes over from `onKeyClick`. Velocity follows where the key is struck: nearer the front is louder.
    */
   play?: { press: (midi: number, velocity: number) => void; release: (midi: number) => void }
+  /** A shorter, quieter keyboard with no labels, for when something above it is the main event. */
+  slim?: boolean
+  /** A colour per note for its key while held, instead of the usual held colour. */
+  colors?: ReadonlyMap<number, string>
 }
 
 /** Velocity range for mouse/touch playing, from the back of a key to its front edge. */
@@ -37,7 +41,7 @@ function velocityAt(e: PointerEvent<HTMLElement>) {
   return Math.round(VEL_SOFT + (VEL_LOUD - VEL_SOFT) * depth)
 }
 
-export function Keyboard({ low, high, held, scalePcs, selectedPcs, rootPc, preview = [], suggested = [], naming, spell, onKeyClick, play }: KeyboardProps) {
+export function Keyboard({ low, high, held, scalePcs, selectedPcs, rootPc, preview = [], suggested = [], naming, spell, onKeyClick, play, slim = false, colors }: KeyboardProps) {
   const layout = useMemo(() => keyLayout(low, high), [low, high])
 
   // Which note each pointer (mouse, or each finger) is holding down.
@@ -92,7 +96,7 @@ export function Keyboard({ low, high, held, scalePcs, selectedPcs, rootPc, previ
   const above = held.filter((n) => n > high).length
 
   return (
-    <div className={`keyboard ${play ? 'is-playable' : ''}`} role="group" aria-label="Keyboard">
+    <div className={`keyboard ${play ? 'is-playable' : ''} ${slim ? 'keyboard--slim' : ''}`} role="group" aria-label="Keyboard">
       {below > 0 && <div className="keyboard__overflow keyboard__overflow--left" title="Notes below the shown range">◀ {below}</div>}
       {above > 0 && <div className="keyboard__overflow keyboard__overflow--right" title="Notes above the shown range">{above} ▶</div>}
       {layout.map(({ midi, black, left, width }) => {
@@ -101,6 +105,7 @@ export function Keyboard({ low, high, held, scalePcs, selectedPcs, rootPc, previ
         const isHeld = heldSet.has(midi)
         const previewed = previewByMidi.get(midi)
         const suggestedNote = suggestedByMidi.get(midi)
+        const color = isHeld ? colors?.get(midi) : undefined
         const classes = [
           'key',
           black ? 'key--black' : 'key--white',
@@ -115,7 +120,7 @@ export function Keyboard({ low, high, held, scalePcs, selectedPcs, rootPc, previ
             key={midi}
             type="button"
             className={classes}
-            style={{ left: `${left * 100}%`, width: `${width * 100}%` }}
+            style={{ left: `${left * 100}%`, width: `${width * 100}%`, ...(color ? { background: color, color } : null) }}
             onClick={play ? undefined : () => onKeyClick?.(midi)}
             onPointerDown={(e) => onPointerDown(e, midi)}
             onPointerEnter={(e) => onPointerEnter(e, midi)}

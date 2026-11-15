@@ -18,6 +18,7 @@ import { useMidiInput } from './midi/useMidiInput'
 import { useMidiTrigger } from './midi/useMidiTrigger'
 import { Cymatics } from './viz/cymatics/Cymatics'
 import { Water } from './viz/water/Water'
+import { Painting } from './viz/painting/Painting'
 import { NoteBus } from './viz/noteBus'
 import { nextViz, VISUALIZATIONS } from './viz/registry'
 import { Weather } from './viz/weather/Weather'
@@ -33,6 +34,7 @@ const KEYBOARD_HIGH = 96
 /** Below this many selected notes, the top scale guess is too weak to tint the keyboard with. */
 const MIN_NOTES_FOR_TINT = 3
 const NO_PCS: ReadonlySet<number> = new Set()
+const NO_COLORS: ReadonlyMap<number, string> = new Map()
 /** Live mode hides the cursor and its corner controls after this long without mouse movement. */
 const LIVE_IDLE_MS = 2500
 
@@ -74,6 +76,8 @@ export default function App() {
 
   // Everything the visualizations animate from, read every frame without re-rendering.
   const [bus] = useState(() => new NoteBus())
+  // The painting colour each struck key sent up, so the keys light in it under the Painting visualization.
+  const [keyColors, setKeyColors] = useState(NO_COLORS)
 
   const [pianoOn, setPianoOn] = usePersistentState('scalelab.piano', false)
   const piano = usePiano(pianoOn)
@@ -362,6 +366,11 @@ export default function App() {
             {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} />}
           </Water>
         )}
+        {live && viz === 'painting' && (
+          <Painting bus={bus} low={KEYBOARD_LOW} high={KEYBOARD_HIGH} turn={resetCount} onKeyColors={setKeyColors}>
+            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} />}
+          </Painting>
+        )}
         {live && viz === 'cymatics' && (
           <Cymatics bus={bus}>
             {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} />}
@@ -399,6 +408,8 @@ export default function App() {
           spell={chordSpell}
           onKeyClick={live ? undefined : (n) => selection.toggle(pitchClass(n))}
           play={keyPlay}
+          slim={live && viz === 'painting'}
+          colors={live && viz === 'painting' ? keyColors : undefined}
         />
         )}
       </section>
