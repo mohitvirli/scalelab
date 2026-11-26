@@ -2,6 +2,7 @@ import type { MidiInputInfo } from '../midi/useMidiInput'
 import { MidiMap } from './MidiMap'
 import type { OctaveNaming } from '../theory'
 import type { PianoStatus } from '../audio/usePiano'
+import type { MicStatus } from '../audio/useMicInput'
 
 export type Theme = 'dark' | 'light'
 export type Accidentals = 'auto' | 'sharps' | 'flats'
@@ -31,6 +32,8 @@ interface HeaderProps {
   pianoStatus: PianoStatus
   pianoProgress: number
   onPianoToggle: () => void
+  mic: MicStatus
+  onMicToggle: () => void
 }
 
 function Segmented<T extends string>({ label, value, options, onChange, disabled, title }: {
@@ -107,6 +110,8 @@ export function Header(p: HeaderProps) {
           options={[{ value: 'auto', label: 'Auto' }, { value: 'sharps', label: '♯' }, { value: 'flats', label: '♭' }]}
         />
 
+        <MicToggle {...p} />
+
         <PianoToggle {...p} />
 
         <button type="button" className="btn btn--ghost" onClick={p.onPanic} title="Forget every held note, for when one sticks because its note-off never arrived">
@@ -173,6 +178,26 @@ function PianoToggle(p: HeaderProps) {
       className={`btn btn--piano ${p.piano && p.pianoStatus !== 'ready' ? 'is-waiting' : ''}`}
       aria-pressed={p.piano}
       onClick={p.onPianoToggle}
+      title={title}
+    >
+      {label}
+    </button>
+  )
+}
+
+function MicToggle(p: HeaderProps) {
+  if (p.mic === 'unsupported') return null
+  const label = p.mic === 'starting' ? 'Listen…' : p.mic === 'denied' ? 'Listen ⚠' : 'Listen'
+  const title =
+    p.mic === 'on' ? 'Listening to the microphone: notes you play on an acoustic piano show up here, one at a time. Click to stop (M)' :
+    p.mic === 'denied' ? 'Microphone access was blocked. Allow it in the site settings left of the address bar, then click again' :
+    'Play an acoustic piano instead of the controller: listens through the microphone, one note at a time (M)'
+  return (
+    <button
+      type="button"
+      className="btn btn--mic"
+      aria-pressed={p.mic === 'on'}
+      onClick={p.onMicToggle}
       title={title}
     >
       {label}

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { MIC_CHANNEL } from './audio/micChannel'
+import { useMicInput } from './audio/useMicInput'
 import { usePiano } from './audio/usePiano'
 import { ChordDisplay } from './components/ChordDisplay'
 import { ChordSearch } from './components/ChordSearch'
@@ -83,8 +85,9 @@ export default function App() {
   const piano = usePiano(pianoOn)
 
   const midi = useMidiInput({
-    onNoteOn: ({ note, velocity }) => {
-      piano.noteOn(note, velocity)
+    onNoteOn: ({ note, velocity, channel }) => {
+      // Notes heard through the mic already sound in the room; replaying them would feed back.
+      if (channel !== MIC_CHANNEL) piano.noteOn(note, velocity)
       bus.noteOn(note, velocity)
       if (listeningRef.current) selection.addPlayed(pitchClass(note))
     },
@@ -93,6 +96,13 @@ export default function App() {
       vizTrigger.learning
         ? vizTrigger.intercept(data) || resetTrigger.intercept(data)
         : resetTrigger.intercept(data) || vizTrigger.intercept(data),
+  })
+  // An acoustic piano heard through the microphone, fed in as if it were the controller.
+  const mic = useMicInput({
+    onNoteOn: (note, velocity) => midi.press(note, velocity, MIC_CHANNEL),
+    onNoteOff: midi.release,
+    low: KEYBOARD_LOW,
+    high: KEYBOARD_HIGH,
   })
   const history = useChordHistory(midi.held)
   useEffect(() => {
@@ -262,9 +272,9 @@ export default function App() {
   // Shortcuts: L live mode, F fullscreen, R reset, P piano, Esc cancels mapping or leaves live mode;
   // in live mode 1–3 pick a visualization and V cycles them.
   const togglePiano = () => setPianoOn((on) => !on)
-  const shortcuts = useRef({ live, viz, setLive, setViz, resetAll, fullscreen, resetTrigger, vizTrigger, togglePiano })
+  const shortcuts = useRef({ live, viz, setLive, setViz, resetAll, fullscreen, resetTrigger, vizTrigger, togglePiano, mic })
   useEffect(() => {
-    shortcuts.current = { live, viz, setLive, setViz, resetAll, fullscreen, resetTrigger, vizTrigger, togglePiano }
+    shortcuts.current = { live, viz, setLive, setViz, resetAll, fullscreen, resetTrigger, vizTrigger, togglePiano, mic }
   })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -295,6 +305,9 @@ export default function App() {
         case 'r':
           a.resetAll()
           break
+        case 'm':
+          a.mic.toggle()
+          break
         case 'p':
           a.togglePiano()
           break
@@ -304,7 +317,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const noDevice = midi.status !== 'ready' || midi.inputs.length === 0
+  const noDevice = mic.status !== 'on' && (midi.status !== 'ready' || midi.inputs.length === 0)
 
   return (
     <div className={`app ${live ? 'app--live' : ''} ${idle ? 'is-idle' : ''}`}>
@@ -351,6 +364,8 @@ export default function App() {
         pianoStatus={piano.status}
         pianoProgress={piano.progress}
         onPianoToggle={togglePiano}
+        mic={mic.status}
+        onMicToggle={mic.toggle}
       />
       )}
 
@@ -358,29 +373,29 @@ export default function App() {
         {resetCount > 0 && <div key={resetCount} className="toast" role="status">Reset</div>}
         {live && viz === 'weather' && (
           <Weather bus={bus} low={KEYBOARD_LOW} high={KEYBOARD_HIGH}>
-            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} />}
+            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} mic={mic} />}
           </Weather>
         )}
         {live && viz === 'water' && (
           <Water bus={bus}>
-            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} />}
+            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} mic={mic} />}
           </Water>
         )}
         {live && viz === 'painting' && (
           <Painting bus={bus} low={KEYBOARD_LOW} high={KEYBOARD_HIGH} turn={resetCount} onKeyColors={setKeyColors}>
-            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} />}
+            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} mic={mic} />}
           </Painting>
         )}
         {live && viz === 'cymatics' && (
           <Cymatics bus={bus}>
-            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} />}
+            {noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} mic={mic} />}
           </Cymatics>
         )}
         {(!live || viz === 'waterfall') && (
         <Waterfall low={KEYBOARD_LOW} high={KEYBOARD_HIGH} held={midi.held}>
           {live ? (
             // Live mode has no text over the bars, except to say why nothing will show up.
-            noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} />
+            noDevice && <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} mic={mic} />
           ) : (
             <ChordDisplay
               detection={detection}
@@ -388,7 +403,7 @@ export default function App() {
               stale={midi.held.length === 0}
               naming={naming}
               spell={chordSpell}
-              idle={noDevice ? <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} /> : undefined}
+              idle={noDevice ? <MidiEmptyState status={midi.status} error={midi.error} onRetry={midi.retry} mic={mic} /> : undefined}
             />
           )}
         </Waterfall>

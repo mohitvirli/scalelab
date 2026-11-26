@@ -1,13 +1,33 @@
 import type { MidiStatus } from '../midi/useMidiInput'
+import type { MicStatus } from '../audio/useMicInput'
 
 interface MidiEmptyStateProps {
   status: MidiStatus
   error: string | null
   onRetry: () => void
+  /** Offer the microphone as the input instead. */
+  mic?: { status: MicStatus; error: string | null; start: () => void }
+}
+
+/** "Or play an acoustic piano": listen through the microphone instead of MIDI. */
+function MicOffer({ mic }: { mic: MidiEmptyStateProps['mic'] }) {
+  if (!mic || mic.status === 'unsupported') return null
+  return (
+    <>
+      <p className="empty__sub">
+        {mic.status === 'denied'
+          ? <>Microphone access was blocked. Allow it in the site settings, then try again.{mic.error && <span className="empty__error"> ({mic.error})</span>}</>
+          : 'Or play an acoustic piano: Scalelab can listen through the microphone, one note at a time.'}
+      </p>
+      <button type="button" className="btn" onClick={mic.start} disabled={mic.status === 'starting'}>
+        {mic.status === 'starting' ? 'Starting…' : 'Listen with microphone'}
+      </button>
+    </>
+  )
 }
 
 /** Shown in the chord area when there's no usable MIDI input. */
-export function MidiEmptyState({ status, error, onRetry }: MidiEmptyStateProps) {
+export function MidiEmptyState({ status, error, onRetry, mic }: MidiEmptyStateProps) {
   if (status === 'requesting') {
     return (
       <div className="empty">
@@ -22,6 +42,7 @@ export function MidiEmptyState({ status, error, onRetry }: MidiEmptyStateProps) 
       <div className="empty">
         <h2>This browser has no Web MIDI</h2>
         <p>Open Scalelab in Chrome or Edge. Safari doesn't support Web MIDI.</p>
+        <MicOffer mic={mic} />
       </div>
     )
   }
@@ -45,6 +66,7 @@ export function MidiEmptyState({ status, error, onRetry }: MidiEmptyStateProps) 
       {status === 'denied' && (
         <button type="button" className="btn" onClick={onRetry}>Retry</button>
       )}
+      <MicOffer mic={mic} />
     </div>
   )
 }
